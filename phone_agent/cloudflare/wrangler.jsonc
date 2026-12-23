@@ -1,0 +1,35 @@
+// Runs the phone agent (the Python app one folder up) as a Cloudflare
+// Container. The Worker in src/index.ts only forwards every request, including
+// Twilio's call WebSocket, to ONE always-warm container.
+{
+  "name": "phone-agent",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "containers": [
+    {
+      "class_name": "PhoneAgent",
+      "image": "../Dockerfile",
+      // 1/4 vCPU, 1 GiB: plenty -- the agent mostly waits on Claude and Square.
+      "instance_type": "basic",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "class_name": "PhoneAgent", "name": "PHONE_AGENT" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PhoneAgent"] }],
+  // Non-secret settings. Secrets (Twilio, Anthropic, Square, Parlor keys) are
+  // set with `wrangler secret put NAME` and never written here.
+  "vars": {
+    "PUBLIC_BASE_URL": "https://phone-agent.jdvincent.workers.dev",
+    "ANTHROPIC_MODEL": "claude-opus-5-5",
+    "ANTHROPIC_EFFORT": "low",
+    "SQUARE_ENVIRONMENT": "production",
+    "PARLOR_BASE_URL": "https://parlorhq.app",
+    "VALIDATE_TWILIO_SIGNATURE": "true"
+  },
+  // Keep the container's Python reachable during a cold deploy.
+  "triggers": { "crons": ["*/5 * * * *"] }
+}

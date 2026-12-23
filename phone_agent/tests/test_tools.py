@@ -154,3 +154,12 @@ async def test_bad_arguments_are_reported_not_raised():
     r, _, _ = runner()
     out, err = await r.run("request_reservation", {"guest_name": "Ann"})
     assert err and "Bad arguments" in out
+
+
+def test_business_yaml_from_environment(monkeypatch, tmp_path):
+    from app.config import Business
+
+    monkeypatch.setenv("BUSINESS_YAML", "name: Env Cafe\ntimezone: America/Chicago\n")
+    b = Business.load(tmp_path / "missing.yaml")
+    assert b.name == "Env Cafe" and b.timezone == "America/Chicago"
+    assert b.greeting.startswith("Thanks for calling Env Cafe")

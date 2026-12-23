@@ -92,9 +92,17 @@ class Business:
 
     @classmethod
     def load(cls, path: Path) -> "Business":
-        if not path.exists():
-            path = ROOT / "business.example.yaml"
-        raw = yaml.safe_load(path.read_text()) or {}
+        # Hosts with no file to edit (Cloudflare) pass the whole file in
+        # BUSINESS_YAML instead.
+        text = os.environ.get("BUSINESS_YAML", "").strip()
+        if not text:
+            if not path.exists():
+                path = ROOT / "business.example.yaml"
+            text = path.read_text()
+        return cls.from_dict(yaml.safe_load(text) or {})
+
+    @classmethod
+    def from_dict(cls, raw: dict) -> "Business":
         return cls(
             name=raw["name"],
             timezone=raw.get("timezone", "America/New_York"),
